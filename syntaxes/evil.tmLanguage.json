@@ -8,74 +8,61 @@
     "foldingEndMarker": "\\}",
     
     "patterns": [
-        { "include": "#comments" },
-        { "include": "#builtins" },
-        { "include": "#numbers" },
-        { "include": "#structural_characters" },
-        { "include": "#constants" },
-        { "include": "#strings" },
-        { "include": "#keywords" },
-        { "include": "#types" },
-        { "include": "#overrides" },
-        { "include": "#indexing" }
+        { "include": "#expression" }
     ],
     
     "repository": {        
         "comments": {
             "patterns": [
                 {
-                    "name": "comment.line",
-                    "match": "\\/\\/.*"
+                    "name": "comment.line.double-slash.evil",
+                    "match": "\\/\\/.*$"
                 },
                 {
                     "begin": "(\\/\\*)",
                     "beginCaptures": {
-                        "1": { "name": "comment.block" }
+                        "1": { "name": "comment.block.evil" }
                     },
                     "end": "(\\*\\/)",
                     "endCaptures": {
-                        "1": { "name": "comment.block" }
+                        "1": { "name": "comment.block.evil" }
                     },
-                    "contentName": "comment.block"
+                    "contentName": "comment.block.evil"
                 }
             ]
         },
-        
-        "builtins": {
-            "patterns": [
-                {
-                    "match": "\\b(dofile|require)\\b",
-                    "name":"keyword.control.import.evil"
-                }
-            ]
-        },
-        
+
         "numbers": {
             "patterns": [
                 {
-                    "match": "[\\-\\+]?\\b(\\d+)\\b",
-                    "name": "constant.numeric.integer.evil"
-                },
-                {
-                    "match": "[\\-\\+]?\\b(\\d+)\\.(\\d+)\\b",
-                    "name": "constant.numeric.decimal.evil"
-                },
-                {
-                    "match": "[\\-\\+]?\\.\\b(\\d+)\\b",
-                    "name": "constant.numeric.decimal.evil"
-                },
-                {
-                    "match": "0x[A-Fa-f0-9]{1,16}",
+                    "match": "0[xX][A-Fa-f0-9]+",
                     "name": "constant.numeric.hex.evil"
+                },
+                {
+                    "match": "(?:\\d+\\.(?!\\.)\\d*|\\.\\d+|\\d+)(?:[eE][+-]?\\d+)?",
+                    "name": "constant.numeric.evil"
                 }
             ]
         },
         
-        "structural_characters": {
+        "operators": {
             "patterns": [
                 {
-                    "match": "(\\!|\\#|\\$|\\%|\\&|\\*|\\+|\\/|\\,|\\-|\\.|\\:|\\;|\\<|\\=|\\>|\\?|\\@|\\^|\\||\\~)",
-                    "name": "keyword.operator"
+                    "match": "(?:<==>|<!=>|\\.\\.\\.\\?|\\?\\?=|>>=|<<=|#\\[|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|\\?\\(|\\?\\[|\\?\\.|\\?:|\\?\\?|::|\\.\\.\\.|\\.\\.|=>|->|<-|==|!=|<=|>=|<<|>>|&&|\\|\\||\\+\\+|--|!in\\b|!is\\b)",
+                    "name": "keyword.operator.evil"
+                },
+                {
+                    "match": "[=+\\-*/%&|^~<>!?:$@#.]",
+                    "name": "keyword.operator.evil"
+                }
+            ]
+        },
+
+        "punctuation": {
+            "patterns": [
+                {
+                    "match": "[,;{}()\\[\\]]",
+                    "name": "punctuation.evil"
                 }
             ]
         },
@@ -84,7 +71,7 @@
             "patterns": [
                 {
                     "match": "\\b(nil|false|true|Infinity|NaN)\\b",
-                    "name": "keyword.other.evil"
+                    "name": "constant.language.evil"
                 }
             ]
         },
@@ -93,18 +80,35 @@
             "patterns": [
                 {
                     "begin": "\"",
+                    "beginCaptures": {
+                        "0": { "name": "string.quoted.double.evil" }
+                    },
                     "end": "\"",
+                    "endCaptures": {
+                        "0": { "name": "string.quoted.double.evil" }
+                    },
                     "patterns": [
                         {
                             "name": "constant.character.escape.evil",
                             "match": "\\\\."
                         },
                         {
-                            "name": "constant.regexp.evil",
-                            "match": "\\$[A-Za-z_]([A-Za-z0-9_]+)?"
+                            "include": "#interpolation"
+                        },
+                        {
+                            "name": "variable.other.interpolated.evil",
+                            "match": "\\$[A-Za-z_][A-Za-z0-9_]*"
+                        },
+                        {
+                            "name": "string.quoted.double.evil",
+                            "match": "\\$(?!\\{|[A-Za-z_])"
+                        },
+                        {
+                            "name": "string.quoted.double.evil",
+                            "match": "[^\"\\\\$]+"
                         }
                     ],
-                    "name": "string.quoted.double.evil"
+                    "name": "meta.string.quoted.double.evil"
                 },
                 {
                     "begin": "'",
@@ -119,24 +123,69 @@
                 }
             ]
         },
+
+        "expression": {
+            "patterns": [
+                { "include": "#comments" },
+                { "include": "#strings" },
+                { "include": "#numbers" },
+                { "include": "#constants" },
+                { "include": "#keywords" },
+                { "include": "#types" },
+                { "include": "#operators" },
+                { "include": "#nested_braces" },
+                { "include": "#punctuation" },
+                { "include": "#function_calls" }
+            ]
+        },
+
+        "interpolation": {
+            "begin": "\\$\\{",
+            "beginCaptures": {
+                "0": { "name": "punctuation.definition.template-expression.begin.evil" }
+            },
+            "end": "\\}",
+            "endCaptures": {
+                "0": { "name": "punctuation.definition.template-expression.end.evil" }
+            },
+            "name": "meta.interpolation.evil",
+            "contentName": "meta.embedded.inline.evil",
+            "patterns": [
+                { "include": "#expression" }
+            ]
+        },
+
+        "nested_braces": {
+            "begin": "\\{",
+            "beginCaptures": {
+                "0": { "name": "punctuation.section.block.begin.evil" }
+            },
+            "end": "\\}",
+            "endCaptures": {
+                "0": { "name": "punctuation.section.block.end.evil" }
+            },
+            "patterns": [
+                { "include": "#expression" }
+            ]
+        },
         
         "keywords": {
             "patterns": [
                 {
-                    "match": "\\b(break|by|catch|do|each|elif|else|for|if|ret|retry|skip|throw|try|typeof|break|while)\\b",
+                    "match": "\\b(break|by|catch|do|each|elif|else|for|if|ret|retry|skip|throw|try|while)\\b",
                     "name": "keyword.control.evil"
                 },
                 {
-                    "match": "\\b(fn|val|yield|array|self)\\b",
+                    "match": "\\b(fn|array|error|self|typeof|with|yield)\\b",
                     "name": "keyword.other.evil"
                 },
                 {
-                    "match": "\\b(\\!in|in|is|\\!is|typeof)\\b",
-                    "name": "keyword.other.evil"
+                    "match": "(?:\\b(in|is)\\b|!(in|is)\\b)",
+                    "name": "keyword.operator.word.evil"
                 },
                 {
-                    "match": "\\b(rw|loc)\\b",
-                    "name": "storage.modifier.rw.evil"
+                    "match": "\\b(loc|rw|val)\\b",
+                    "name": "storage.modifier.evil"
                 }
             ]
         },
@@ -144,80 +193,17 @@
         "types": {
             "patterns": [
                 {
-                    "match": "\\b(Array|Boolean|Fiber|Function|NativeFunction|NativeObject|Nil|Number|String|Table|Type|Error)\\b",
+                    "match": "\\b(Array|Boolean|Error|Fiber|Fn|Function|NativeFunction|NativeObject|Nil|Number|String|Table|Type)\\b",
                     "name": "entity.name.type.evil"
                 }
             ]
         },
-        
-        "overrides": {
+        "function_calls": {
             "patterns": [
                 {
-                    "match": "\\b(__add|__sub|__mul|__div|__mod|__aneg|__dec|__inc)\\b",
-                    "name": "entity.name.function.override.arithmetic.evil"
-                },
-                {
-                    "match": "\\b(__band|__bnot|__bor|__bxor|__shl|__shr)\\b",
-                    "name": "entity.name.function.override.bitwise.evil"
-                },
-                {
-                    "match": "\\b(__lnot|__land|__lor)\\b",
-                    "name": "entity.name.function.override.logical.evil"
-                },
-                {
-                    "match": "\\b(__deq|__dne|__eq|__ne)\\b",
-                    "name": "entity.name.function.override.equality.evil"
-                },
-                {
-                    "match": "\\b(__gt|__lt|__gte|__lte)\\b",
-                    "name": "entity.name.function.override.comparison.evil"
-                },
-                {
-                    "match": "\\b(__get|__set)\\b",
-                    "name": "entity.name.function.override.indexing.evil"
-                },
-                {
-                    "match": "\\b(__exists|__len)\\b",
-                    "name": "entity.name.function.override.utility.evil"
-                },
-                {
-                    "match": "\\b(__tonum|__tostr)\\b",
-                    "name": "entity.name.function.override.conversion.evil"
-                },
-                {
-                    "match": "\\b(__invoke)\\b",
-                    "name": "entity.name.function.override.invocation.evil"
-                }
-            ]
-        },
-
-        "indexing": {
-            "patterns": [
-                {
-                    "match": "(([A-Za-z_]([A-Za-z0-9_]+)?)\\.)+",
+                    "match": "([A-Za-z_][A-Za-z0-9_]*)(\\s*)\\(",
                     "captures": {
-                        "0": { 
-                            "patterns": [
-                                {   
-                                    "match": "[A-Za-z0-9_]+",
-                                    "name": "entity.name.class.evil"
-                                }
-                            ]
-                        }
-                    }
-                },
-
-                {
-                    "match": "([A-Za-z_]([A-Za-z0-9_]+)?)(\\s+)?\\(",
-                    "captures": {
-                        "1": { 
-                            "patterns": [
-                                {   
-                                    "match": "[A-Za-z0-9_]+",
-                                    "name": "entity.name.function.evil"
-                                }
-                            ]
-                        }
+                        "1": { "name": "entity.name.function.evil" }
                     }
                 }
             ]

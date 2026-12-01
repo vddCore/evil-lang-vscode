@@ -24,10 +24,13 @@ jobs:
         node-version: '>=20.9.0'
         check-latest: true
         cache: 'npm'
-        cache-dependency-path: 'package.json'
+        cache-dependency-path: 'package-lock.json'
 
     - name: Install VSCE
       run: npm install -g @vscode/vsce
+
+    - name: Install extension dependencies
+      run: npm ci
 
     - name: Pack the extension
       run: vsce pack

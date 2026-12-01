@@ -2,12 +2,20 @@
   "name": "evil-lang",
   "displayName": "EVIL",
   "description": "EVIL Language Support for Visual Studio Code",
-  "version": "2.0.0",
+  "version": "3.7.7",
   "publisher": "vddCore",
   "repository": {
-    "type":"git",
+    "type": "git",
     "url": "https://github.com/vddCore/evil-lang-vscode"
   },
+  "main": "./extension.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "activationEvents": [
+    "onLanguage:evil",
+    "onDebugResolve:evil"
+  ],
   "icon": "images/evil_logo.png",
   "galleryBanner": {
     "color": "#2B2B3C"
@@ -19,28 +27,100 @@
     "Programming Languages"
   ],
   "contributes": {
-    "languages": [{
-      "id": "evil",
-      "aliases": ["EVIL", "evil"],
-      "extensions": [".vil"],
-      "configuration": "./language-configuration.json"
-    }],
-    "grammars": [
-        {
-            "language": "evil",
-            "scopeName": "source.evil",
-            "path": "./syntaxes/evil.tmLanguage.json"
+    "configuration": {
+      "title": "EVIL",
+      "properties": {
+        "evil.debuggerPath": {
+          "type": "string",
+          "default": "evil",
+          "scope": "resource",
+          "description": "Path to the EVIL executable that supports --dap. Use an absolute path if it is not available on PATH."
         },
-        {
-            "scopeName": "markdown.evil.codeblock",
-            "path": "./syntaxes/codeblock.json",
-            "injectTo": [
-                "text.html.markdown"
-            ],
-            "embeddedLanguages": {
-                "meta.embedded.block.superjs": "evil"
-            }
+        "evil.languageServerPath": {
+          "type": "string",
+          "default": "evil",
+          "scope": "window",
+          "description": "Path to the EVIL executable that supports --lsp. Use an absolute path if it is not available on PATH."
         }
+      }
+    },
+    "debuggers": [
+      {
+        "type": "evil",
+        "label": "EVIL",
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to the EVIL script to debug."
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false,
+                "description": "Pause execution after the program starts."
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "evil",
+            "request": "launch",
+            "name": "Debug current EVIL file",
+            "program": "${file}",
+            "stopOnEntry": true
+          }
+        ]
+      }
+    ],
+    "languages": [
+      {
+        "id": "evil",
+        "aliases": [
+          "EVIL",
+          "evil"
+        ],
+        "extensions": [
+          ".vil"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "evil",
+        "scopeName": "source.evil",
+        "path": "./syntaxes/evil.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.inline.evil": "evil"
+        }
+      },
+      {
+        "scopeName": "markdown.evil.codeblock",
+        "path": "./syntaxes/codeblock.json",
+        "injectTo": [
+          "text.html.markdown"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.block.evil": "evil"
+        }
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "evil"
+      }
     ]
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.2.0"
   }
 }

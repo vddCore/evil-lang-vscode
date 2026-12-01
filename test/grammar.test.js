@@ -1,0 +1,80 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const oniguruma = require('vscode-oniguruma');
+const textmate = require('vscode-textmate');
+const extension = require('../package.json');
+
+const grammarPath = path.join(__dirname, '..', 'syntaxes', 'evil.tmLanguage.json');
+const grammarDefinition = JSON.parse(fs.readFileSync(grammarPath, 'utf8'));
+
+async function createGrammar() {
+    const wasm = fs.readFileSync(require.resolve('vscode-oniguruma/release/onig.wasm'));
+    await oniguruma.loadWASM(wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength));
+
+    const registry = new textmate.Registry({
+        onigLib: Promise.resolve({
+            createOnigScanner: patterns => new oniguruma.OnigScanner(patterns),
+            createOnigString: value => new oniguruma.OnigString(value)
+        }),
+        loadGrammar: async scopeName => scopeName === grammarDefinition.scopeName ? grammarDefinition : null
+    });
+
+    return registry.loadGrammar(grammarDefinition.scopeName);
+}
+
+test('interpolations use EVIL code scopes with distinct delimiters', async () => {
+    const grammar = await createGrammar();
+    const source = 'val rendered = "${if (ready == true) { format({ label: "inner ${name}" }) } + 0x2A}";';
+    const tokens = grammar.tokenizeLine(source).tokens;
+    const tokenAt = text => {
+        const index = source.indexOf(text);
+        assert.notEqual(index, -1, `Could not find ${text} in the test source`);
+        return tokens.find(token => token.startIndex <= index && token.endIndex > index)?.scopes ?? [];
+    };
+
+    assert.ok(tokenAt('${').includes('punctuation.definition.template-expression.begin.evil'));
+    assert.ok(tokenAt('if').includes('keyword.control.evil'));
+    assert.ok(tokenAt('if').includes('meta.embedded.inline.evil'));
+    assert.ok(tokenAt('==').includes('keyword.operator.evil'));
+    assert.ok(tokenAt('true').includes('constant.language.evil'));
+    assert.ok(tokenAt('format').includes('entity.name.function.evil'));
+    assert.ok(tokenAt('0x2A').includes('constant.numeric.hex.evil'));
+    assert.ok(tokenAt('name').includes('meta.embedded.inline.evil'));
+
+    const interpolationEnd = source.indexOf('}";');
+    const endScopes = tokens.find(token => token.startIndex <= interpolationEnd && token.endIndex > interpolationEnd)?.scopes ?? [];
+    assert.ok(endScopes.includes('punctuation.definition.template-expression.end.evil'));
+    const nestedInterpolationStart = source.lastIndexOf('${');
+    const nestedBeginScopes = tokens.find(token => token.startIndex <= nestedInterpolationStart && token.endIndex > nestedInterpolationStart)?.scopes ?? [];
+    assert.ok(nestedBeginScopes.includes('punctuation.definition.template-expression.begin.evil'));
+    assert.equal(extension.contributes.grammars[0].embeddedLanguages['meta.embedded.inline.evil'], 'evil');
+});
+
+test('interpolation identifiers and delimiters receive normal code color scopes', async () => {
+    const grammar = await createGrammar();
+    const source = 'io.println("${time.stamp.ms-start}ms");';
+    const tokens = grammar.tokenizeLine(source).tokens;
+    const scopesAt = text => {
+        const index = source.indexOf(text);
+        assert.notEqual(index, -1, `Could not find ${text} in the test source`);
+        return tokens.find(token => token.startIndex <= index && token.endIndex > index)?.scopes ?? [];
+    };
+
+    for (const identifier of ['time', 'stamp', 'ms', 'start']) {
+        const scopes = scopesAt(identifier);
+        assert.ok(scopes.includes('meta.embedded.inline.evil'));
+        assert.ok(!scopes.includes('string.quoted.double.evil'), `${identifier} should not inherit the EVIL string color scope`);
+    }
+    const beginScopes = scopesAt('${');
+    const endScopes = scopesAt('}ms');
+    assert.ok(beginScopes.includes('punctuation.definition.template-expression.begin.evil'));
+    assert.ok(!beginScopes.includes('string.quoted.double.evil'));
+    assert.ok(endScopes.includes('punctuation.definition.template-expression.end.evil'));
+    assert.ok(!endScopes.includes('string.quoted.double.evil'));
+
+    const literalStart = source.indexOf('}ms') + 1;
+    const literalScopes = tokens.find(token => token.startIndex <= literalStart && token.endIndex > literalStart)?.scopes ?? [];
+    assert.ok(literalScopes.includes('string.quoted.double.evil'));
+});

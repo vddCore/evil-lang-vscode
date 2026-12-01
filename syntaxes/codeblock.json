@@ -5,12 +5,12 @@
     
     "patterns": [
         {
-            "include": "#superjs-code-block"
+            "include": "#evil-code-block"
         }
     ],
 
     "repository": {
-        "superjs-code-block": {
+        "evil-code-block": {
             "begin": "(?<=[`~])evil(\\s+[^`~]*)?$",
 			"end": "(^|\\G)(?=\\s*[`~]{3,}\\s*$)",
             "patterns": [
