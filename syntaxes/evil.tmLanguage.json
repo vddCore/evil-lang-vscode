@@ -193,7 +193,28 @@
         "types": {
             "patterns": [
                 {
-                    "match": "\\b(Array|Boolean|Error|Fiber|Fn|Function|NativeFunction|NativeObject|Nil|Number|String|Table|Type)\\b",
+                    "begin": "\\b(Extension)(?=\\s*<)",
+                    "beginCaptures": {
+                        "1": { "name": "entity.name.type.evil" }
+                    },
+                    "end": ">",
+                    "endCaptures": {
+                        "0": { "name": "punctuation.definition.generic.end.evil" }
+                    },
+                    "name": "meta.generic.extension.evil",
+                    "patterns": [
+                        {
+                            "match": "<",
+                            "name": "punctuation.definition.generic.begin.evil"
+                        },
+                        {
+                            "match": "\\b[A-Za-z][A-Za-z0-9]*\\b(?=\\s*>)",
+                            "name": "entity.name.type.extension.evil"
+                        }
+                    ]
+                },
+                {
+                    "match": "\\b(Array|Boolean|Error|Extension|Fiber|Fn|Function|NativeFunction|NativeObject|Nil|Number|String|Table|Type)\\b",
                     "name": "entity.name.type.evil"
                 }
             ]

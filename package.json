@@ -2,7 +2,7 @@
   "name": "evil-lang",
   "displayName": "EVIL",
   "description": "EVIL Language Support for Visual Studio Code",
-  "version": "3.7.7",
+  "version": "3.8",
   "publisher": "vddCore",
   "repository": {
     "type": "git",

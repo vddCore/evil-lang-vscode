@@ -24,6 +24,27 @@ async function createGrammar() {
     return registry.loadGrammar(grammarDefinition.scopeName);
 }
 
+test('extension type tokens are highlighted in checks and typeof descriptors', async () => {
+    const grammar = await createGrammar();
+    const source = 'value is Extension; value is Extension<HostOrderIdV1>; value !is Extension<Other2>; typeof(Extension<HostOrderIdV1>);';
+    const tokens = grammar.tokenizeLine(source).tokens;
+    const scopesAt = (text, startIndex = 0) => {
+        const index = source.indexOf(text, startIndex);
+        assert.notEqual(index, -1, `Could not find ${text} in the test source`);
+        return tokens.find(token => token.startIndex <= index && token.endIndex > index)?.scopes ?? [];
+    };
+
+    const genericExtensionIndex = source.indexOf('Extension');
+    const namedExtensionIndex = source.indexOf('Extension', genericExtensionIndex + 1);
+    assert.ok(scopesAt('Extension', genericExtensionIndex).includes('entity.name.type.evil'));
+    assert.ok(scopesAt('Extension', namedExtensionIndex).includes('entity.name.type.evil'));
+    assert.ok(scopesAt('HostOrderIdV1').includes('entity.name.type.extension.evil'));
+    assert.ok(scopesAt('!is').includes('keyword.operator.word.evil'));
+    assert.ok(scopesAt('Other2').includes('entity.name.type.extension.evil'));
+    assert.ok(scopesAt('typeof').includes('keyword.other.evil'));
+    assert.ok(scopesAt('<', namedExtensionIndex).includes('punctuation.definition.generic.begin.evil'));
+});
+
 test('interpolations use EVIL code scopes with distinct delimiters', async () => {
     const grammar = await createGrammar();
     const source = 'val rendered = "${if (ready == true) { format({ label: "inner ${name}" }) } + 0x2A}";';
