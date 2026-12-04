@@ -1,6 +1,9 @@
 const vscode = require('vscode');
 const { LanguageClient } = require('vscode-languageclient/node');
-const { findEvaluatableExpression } = require('./interpolation-expression');
+const {
+    findEvaluatableExpression,
+    isKeywordExpression
+} = require('./interpolation-expression');
 
 let languageClient;
 
@@ -14,6 +17,10 @@ function activate(context) {
                 );
 
                 if (expression) {
+                    if (isKeywordExpression(expression.expression)) {
+                        return undefined;
+                    }
+
                     const range = new vscode.Range(
                         document.positionAt(expression.start),
                         document.positionAt(expression.end)
@@ -22,7 +29,11 @@ function activate(context) {
                 }
 
                 const wordRange = document.getWordRangeAtPosition(position);
-                return wordRange ? new vscode.EvaluatableExpression(wordRange) : undefined;
+                if (!wordRange || isKeywordExpression(document.getText(wordRange))) {
+                    return undefined;
+                }
+
+                return new vscode.EvaluatableExpression(wordRange);
             }
         })
     );

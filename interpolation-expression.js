@@ -1,3 +1,9 @@
+const KEYWORDS = new Set([
+    'break', 'by', 'catch', 'do', 'each', 'elif', 'else', 'for', 'if', 'ret',
+    'retry', 'skip', 'throw', 'try', 'while', 'fn', 'array', 'error', 'self',
+    'typeof', 'with', 'yield', 'in', 'is', 'loc', 'rw', 'val'
+]);
+
 function findInterpolatedExpression(text, offset) {
     if (offset < 0 || offset > text.length) {
         return undefined;
@@ -9,6 +15,10 @@ function findInterpolatedExpression(text, offset) {
 
 function findEvaluatableExpression(text, offset) {
     return findInterpolatedExpression(text, offset) ?? findCodeTableAccessSegment(text, offset);
+}
+
+function isKeywordExpression(expression) {
+    return KEYWORDS.has(expression);
 }
 
 function findCodeTableAccessSegment(text, offset) {
@@ -485,5 +495,6 @@ function isIdentifierPart(character) {
 
 module.exports = {
     findEvaluatableExpression,
-    findInterpolatedExpression
+    findInterpolatedExpression,
+    isKeywordExpression
 };

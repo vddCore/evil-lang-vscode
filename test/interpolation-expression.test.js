@@ -1,6 +1,22 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { findEvaluatableExpression, findInterpolatedExpression } = require('../interpolation-expression');
+const {
+    findEvaluatableExpression,
+    findInterpolatedExpression,
+    isKeywordExpression
+} = require('../interpolation-expression');
+
+test('identifies EVIL keywords that should not be evaluated as standalone hover expressions', () => {
+    for (const keyword of ['rw', 'val', 'loc', 'if', 'fn', 'in']) {
+        assert.equal(isKeywordExpression(keyword), true);
+    }
+});
+
+test('does not classify constants or identifiers as keywords', () => {
+    for (const expression of ['nil', 'false', 'true', 'localValue', 'value']) {
+        assert.equal(isKeywordExpression(expression), false);
+    }
+});
 
 test('selects the base table-access segment in a braced interpolation', () => {
     const source = 'val label = "value: ${record.values[index + 1]}";';
