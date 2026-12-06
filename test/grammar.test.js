@@ -114,3 +114,37 @@ test('interpolation identifiers and delimiters receive normal code color scopes'
     const literalScopes = tokens.find(token => token.startIndex <= literalStart && token.endIndex > literalStart)?.scopes ?? [];
     assert.ok(literalScopes.includes('string.quoted.double.evil'));
 });
+
+test('use imports highlight keywords, specifiers, and aliases', async () => {
+    const grammar = await createGrammar();
+    const examples = [
+        {
+            source: 'use "module.name" as module; val ordinary = "ordinary";',
+            specifier: 'module.name',
+            alias: 'module',
+            stringScope: 'string.quoted.double.evil'
+        },
+        {
+            source: "use './relative/path.vil' as library; val ordinary = 'ordinary';",
+            specifier: './relative/path.vil',
+            alias: 'library',
+            stringScope: 'string.quoted.single.evil'
+        }
+    ];
+
+    for (const example of examples) {
+        const tokens = grammar.tokenizeLine(example.source).tokens;
+        const scopesAt = (text, startIndex = 0) => {
+            const index = example.source.indexOf(text, startIndex);
+            assert.notEqual(index, -1, `Could not find ${text} in the test source`);
+            return tokens.find(token => token.startIndex <= index && token.endIndex > index)?.scopes ?? [];
+        };
+
+        assert.ok(scopesAt('use').includes('keyword.control.evil'));
+        assert.ok(scopesAt('as').includes('keyword.control.evil'));
+        assert.ok(scopesAt(example.specifier).includes(example.stringScope));
+        assert.ok(scopesAt(example.alias, example.source.indexOf('as') + 2).includes('variable.other.readwrite.evil'));
+        assert.ok(!scopesAt('ordinary').includes('variable.other.readwrite.evil'));
+        assert.ok(scopesAt('ordinary', example.source.indexOf('=') + 1).includes(example.stringScope));
+    }
+});

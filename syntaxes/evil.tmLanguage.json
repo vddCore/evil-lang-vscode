@@ -127,6 +127,7 @@
         "expression": {
             "patterns": [
                 { "include": "#comments" },
+                { "include": "#imports" },
                 { "include": "#strings" },
                 { "include": "#numbers" },
                 { "include": "#constants" },
@@ -152,6 +153,33 @@
             "contentName": "meta.embedded.inline.evil",
             "patterns": [
                 { "include": "#expression" }
+            ]
+        },
+
+        "imports": {
+            "patterns": [
+                {
+                    "begin": "\\b(use)\\b",
+                    "beginCaptures": {
+                        "1": { "name": "keyword.control.evil" }
+                    },
+                    "end": "(;)",
+                    "endCaptures": {
+                        "1": { "name": "punctuation.evil" }
+                    },
+                    "name": "meta.import.evil",
+                    "patterns": [
+                        { "include": "#comments" },
+                        { "include": "#strings" },
+                        {
+                            "match": "\\b(as)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+                            "captures": {
+                                "1": { "name": "keyword.control.evil" },
+                                "2": { "name": "variable.other.readwrite.evil" }
+                            }
+                        }
+                    ]
+                }
             ]
         },
 
