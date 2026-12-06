@@ -45,6 +45,21 @@ test('extension type tokens are highlighted in checks and typeof descriptors', a
     assert.ok(scopesAt('<', namedExtensionIndex).includes('punctuation.definition.generic.begin.evil'));
 });
 
+test('nameof is highlighted as a keyword and its suppression bang as an operator', async () => {
+    const grammar = await createGrammar();
+    const source = 'nameof(symbol); nameof!(missing.member);';
+    const tokens = grammar.tokenizeLine(source).tokens;
+    const scopesAt = index => tokens.find(token => token.startIndex <= index && token.endIndex > index)?.scopes ?? [];
+
+    const firstNameOfIndex = source.indexOf('nameof');
+    const suppressedNameOfIndex = source.indexOf('nameof', firstNameOfIndex + 1);
+    const bangIndex = source.indexOf('!', suppressedNameOfIndex);
+
+    assert.ok(scopesAt(firstNameOfIndex).includes('keyword.other.evil'));
+    assert.ok(scopesAt(suppressedNameOfIndex).includes('keyword.other.evil'));
+    assert.ok(scopesAt(bangIndex).includes('keyword.operator.evil'));
+});
+
 test('interpolations use EVIL code scopes with distinct delimiters', async () => {
     const grammar = await createGrammar();
     const source = 'val rendered = "${if (ready == true) { format({ label: "inner ${name}" }) } + 0x2A}";';

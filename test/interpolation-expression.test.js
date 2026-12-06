@@ -7,7 +7,7 @@ const {
 } = require('../interpolation-expression');
 
 test('identifies EVIL keywords that should not be evaluated as standalone hover expressions', () => {
-    for (const keyword of ['rw', 'val', 'loc', 'if', 'fn', 'in']) {
+    for (const keyword of ['rw', 'val', 'loc', 'if', 'fn', 'in', 'nameof']) {
         assert.equal(isKeywordExpression(keyword), true);
     }
 });

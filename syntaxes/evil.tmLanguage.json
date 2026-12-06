@@ -176,7 +176,7 @@
                     "name": "keyword.control.evil"
                 },
                 {
-                    "match": "\\b(fn|array|error|self|typeof|with|yield)\\b",
+                    "match": "\\b(fn|array|error|self|typeof|nameof|with|yield)\\b",
                     "name": "keyword.other.evil"
                 },
                 {
