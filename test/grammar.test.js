@@ -60,6 +60,51 @@ test('nameof is highlighted as a keyword and its suppression bang as an operator
     assert.ok(scopesAt(bangIndex).includes('keyword.operator.evil'));
 });
 
+test('digits in identifiers are not highlighted as numeric literals', async () => {
+    const grammar = await createGrammar();
+    const source = 'val value1 = 42; val item_42 = 0x2A; process2(); val fraction1 = 1.5e2;';
+    const tokens = grammar.tokenizeLine(source).tokens;
+    const scopesAt = (text, startIndex = 0) => {
+        const index = source.indexOf(text, startIndex);
+        assert.notEqual(index, -1, `Could not find ${text} in the test source`);
+        return tokens.find(token => token.startIndex <= index && token.endIndex > index)?.scopes ?? [];
+    };
+
+    for (const [identifier, digit] of [['value1', '1'], ['item_42', '4'], ['process2', '2'], ['fraction1', '1']]) {
+        const scopes = scopesAt(digit, source.indexOf(identifier));
+        assert.ok(!scopes.includes('constant.numeric.evil'), `${identifier} should not contain a numeric literal`);
+    }
+    assert.ok(scopesAt('42;').includes('constant.numeric.evil'));
+    assert.ok(scopesAt('0x2A').includes('constant.numeric.hex.evil'));
+    assert.ok(scopesAt('1.5e2').includes('constant.numeric.evil'));
+});
+
+test('labeled loops and transfers highlight labels without changing targeted function syntax', async () => {
+    const grammar = await createGrammar();
+    const source = 'do::do_loop {} while (true); while (true)::while_loop {} for (rw val i = 0; true; i = i)::for_loop {} each (rw val key : source)::each_loop {} break do_loop; skip each_loop; break; skip; obj::action(); self::fn(x);';
+    const tokens = grammar.tokenizeLine(source).tokens;
+    const scopesAt = (text, startIndex = 0) => {
+        const index = source.indexOf(text, startIndex);
+        assert.notEqual(index, -1, `Could not find ${text} in the test source`);
+        return tokens.find(token => token.startIndex <= index && token.endIndex > index)?.scopes ?? [];
+    };
+
+    for (const label of ['do_loop', 'while_loop', 'for_loop', 'each_loop']) {
+        assert.ok(scopesAt(label).includes('entity.name.label.evil'), `${label} should have the loop-label scope`);
+    }
+    assert.ok(scopesAt('do::').includes('keyword.control.evil'));
+    assert.ok(scopesAt('::do_loop').includes('punctuation.separator.label.evil'));
+    assert.ok(scopesAt('do_loop;').includes('entity.name.label.evil'));
+    assert.ok(scopesAt('skip each_loop').includes('keyword.control.evil'));
+    assert.ok(scopesAt('break;').includes('keyword.control.evil'));
+    assert.ok(scopesAt('skip;').includes('keyword.control.evil'));
+
+    const targetedFunctionIndex = source.indexOf('obj::action');
+    assert.ok(scopesAt('::', targetedFunctionIndex).includes('keyword.operator.evil'));
+    assert.ok(!scopesAt('action', targetedFunctionIndex).includes('entity.name.label.evil'));
+    assert.ok(!scopesAt('fn', source.indexOf('self::fn')).includes('entity.name.label.evil'));
+});
+
 test('interpolations use EVIL code scopes with distinct delimiters', async () => {
     const grammar = await createGrammar();
     const source = 'val rendered = "${if (ready == true) { format({ label: "inner ${name}" }) } + 0x2A}";';

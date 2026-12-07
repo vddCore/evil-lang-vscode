@@ -35,11 +35,11 @@
         "numbers": {
             "patterns": [
                 {
-                    "match": "0[xX][A-Fa-f0-9]+",
+                    "match": "(?<![A-Za-z0-9_])0[xX][A-Fa-f0-9]+(?![A-Za-z0-9_])",
                     "name": "constant.numeric.hex.evil"
                 },
                 {
-                    "match": "(?:\\d+\\.(?!\\.)\\d*|\\.\\d+|\\d+)(?:[eE][+-]?\\d+)?",
+                    "match": "(?<![A-Za-z0-9_])(?:\\d+\\.(?!\\.)\\d*|\\.\\d+|\\d+)(?:[eE][+-]?\\d+)?(?![A-Za-z0-9_])",
                     "name": "constant.numeric.evil"
                 }
             ]
@@ -131,6 +131,7 @@
                 { "include": "#strings" },
                 { "include": "#numbers" },
                 { "include": "#constants" },
+                { "include": "#loop_labels" },
                 { "include": "#keywords" },
                 { "include": "#types" },
                 { "include": "#operators" },
@@ -196,9 +197,36 @@
                 { "include": "#expression" }
             ]
         },
+
+        "loop_labels": {
+            "patterns": [
+                {
+                    "match": "\\b(do)(\\s*)(::)(\\s*)([A-Za-z_][A-Za-z0-9_]*)\\b",
+                    "captures": {
+                        "1": { "name": "keyword.control.evil" },
+                        "3": { "name": "punctuation.separator.label.evil" },
+                        "5": { "name": "entity.name.label.evil" }
+                    }
+                },
+                {
+                    "match": "(?<=\\))\\s*(::)\\s*([A-Za-z_][A-Za-z0-9_]*)\\b",
+                    "captures": {
+                        "1": { "name": "punctuation.separator.label.evil" },
+                        "2": { "name": "entity.name.label.evil" }
+                    }
+                }
+            ]
+        },
         
         "keywords": {
             "patterns": [
+                {
+                    "match": "\\b(break|skip)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+                    "captures": {
+                        "1": { "name": "keyword.control.evil" },
+                        "2": { "name": "entity.name.label.evil" }
+                    }
+                },
                 {
                     "match": "\\b(break|by|catch|do|each|elif|else|for|if|ret|retry|skip|throw|try|while)\\b",
                     "name": "keyword.control.evil"
