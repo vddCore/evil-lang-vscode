@@ -62,7 +62,7 @@ function activate(context) {
 
     const serverOptions = {
         command: languageServerPath,
-        args: ['--lsp']
+        args: []
     };
 
     const clientOptions = {

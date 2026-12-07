@@ -6,13 +6,12 @@ This extension provides syntax highlighting for the [EVIL scripting language](ht
 
 Install the EVIL extension from the Visual Studio Code Marketplace, or install a packaged `.vsix` file with **Extensions: Install from VSIX...**.
 
-The EVIL frontend executable must be installed to use diagnostics or debugging. The language server and debugger share the `evil` frontend, but use separate executable settings and protocol modes.
+Both `evil` and `evil-lsp` executables must be installed to use debugging or diagnostics.
 
 ## Diagnostics
-
 The language server starts automatically for EVIL documents and analyzes their current in-memory contents, including edits that have not been saved. It reports lexer, parser, compiler, and default analyzer diagnostics as you type, and clears them when a document closes. Default analyzers run only when parsing succeeds. Completions, hover, and code actions are not currently provided.
 
-The language server runs as `evil --lsp` and requires the .NET 9 runtime. Make `evil` available on `PATH`, or set `evil.languageServerPath` to the absolute path of the EVIL frontend executable in your VS Code settings:
+The language server runs as `evil-lsp` and requires the .NET 9 runtime. Make `evil` available on `PATH`, or set `evil.languageServerPath` to the absolute path of the EVIL frontend executable in your VS Code settings:
 
 ```json
 {
@@ -62,6 +61,5 @@ To configure the launch manually, add this configuration to `.vscode/launch.json
 Set `stopOnEntry` to `false` to start running immediately. To use a non-default EVIL installation, set `evil.debuggerPath` to that executable in user or workspace settings.
 
 ## Package from source
-
 From this directory, run `vsce pack` to create the `.vsix` package. Install it in VS Code using **Extensions: Install from VSIX...**.
 

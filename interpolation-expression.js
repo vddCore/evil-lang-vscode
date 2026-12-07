@@ -1,7 +1,8 @@
 const KEYWORDS = new Set([
     'break', 'by', 'catch', 'do', 'each', 'elif', 'else', 'for', 'if', 'ret',
     'retry', 'skip', 'throw', 'try', 'while', 'fn', 'array', 'error', 'self',
-    'typeof', 'nameof', 'with', 'yield', 'in', 'is', 'loc', 'rw', 'val'
+    'typeof', 'nameof', 'with', 'yield', 'in', 'is', 'loc', 'rw', 'val', 'use',
+    'as'
 ]);
 
 function findInterpolatedExpression(text, offset) {

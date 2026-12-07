@@ -2,7 +2,7 @@
   "name": "evil-lang",
   "displayName": "EVIL",
   "description": "EVIL Language Support for Visual Studio Code",
-  "version": "3.10.0",
+  "version": "3.10.1",
   "publisher": "vddCore",
   "repository": {
     "type": "git",
@@ -34,13 +34,13 @@
           "type": "string",
           "default": "evil",
           "scope": "resource",
-          "description": "Path to the EVIL executable that supports --dap. Use an absolute path if it is not available on PATH."
+          "description": "Path to `evil` executable. Use an absolute path if it's not available on $PATH."
         },
         "evil.languageServerPath": {
           "type": "string",
           "default": "evil",
           "scope": "window",
-          "description": "Path to the EVIL executable that supports --lsp. Use an absolute path if it is not available on PATH."
+          "description": "Path to `evil-lsp` executable. Use an absolute path if it's not available on $PATH."
         }
       }
     },
@@ -72,7 +72,7 @@
             "request": "launch",
             "name": "Debug current EVIL file",
             "program": "${file}",
-            "stopOnEntry": true
+            "stopOnEntry": false
           }
         ]
       }
