@@ -8,8 +8,10 @@ const extension = require('../package.json');
 
 const grammarPath = path.join(__dirname, '..', 'syntaxes', 'evil.tmLanguage.json');
 const grammarDefinition = JSON.parse(fs.readFileSync(grammarPath, 'utf8'));
+const disassemblyGrammarPath = path.join(__dirname, '..', 'syntaxes', 'disassembly.tmLanguage.json');
+const disassemblyGrammarDefinition = JSON.parse(fs.readFileSync(disassemblyGrammarPath, 'utf8'));
 
-async function createGrammar() {
+async function createGrammar(definition = grammarDefinition) {
     const wasm = fs.readFileSync(require.resolve('vscode-oniguruma/release/onig.wasm'));
     await oniguruma.loadWASM(wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength));
 
@@ -18,10 +20,10 @@ async function createGrammar() {
             createOnigScanner: patterns => new oniguruma.OnigScanner(patterns),
             createOnigString: value => new oniguruma.OnigString(value)
         }),
-        loadGrammar: async scopeName => scopeName === grammarDefinition.scopeName ? grammarDefinition : null
+        loadGrammar: async scopeName => scopeName === definition.scopeName ? definition : null
     });
 
-    return registry.loadGrammar(grammarDefinition.scopeName);
+    return registry.loadGrammar(definition.scopeName);
 }
 
 test('extension type tokens are highlighted in checks and typeof descriptors', async () => {
@@ -192,4 +194,50 @@ test('use imports highlight keywords, specifiers, and aliases', async () => {
         assert.ok(!scopesAt('ordinary').includes('variable.other.readwrite.evil'));
         assert.ok(scopesAt('ordinary', example.source.indexOf('=') + 1).includes(example.stringScope));
     }
+});
+
+test('EVDB -abm rows highlight the marker, address, bytes, opcode, operands, and comments', async () => {
+    const grammar = await createGrammar(disassemblyGrammarDefinition);
+    const source = '=>  0x00000010: AA BB CC DD EE + LOAD          $value, 42 ; resolved annotation';
+    const tokens = grammar.tokenizeLine(source).tokens;
+    const scopesAt = text => {
+        const index = source.indexOf(text);
+        assert.notEqual(index, -1, `Could not find ${text} in the test source`);
+        return tokens.find(token => token.startIndex <= index && token.endIndex > index)?.scopes ?? [];
+    };
+
+    assert.ok(scopesAt('=>').includes('keyword.control.current-instruction.disassembly'));
+    assert.ok(scopesAt('0x00000010').includes('constant.numeric.address.disassembly'));
+    assert.ok(scopesAt('AA').includes('constant.numeric.byte.disassembly'));
+    assert.ok(scopesAt('+').includes('punctuation.separator.truncation.disassembly'));
+    assert.ok(scopesAt('LOAD').includes('entity.name.function.opcode.disassembly'));
+    assert.ok(scopesAt('$value').includes('variable.parameter.operand.disassembly'));
+    assert.ok(scopesAt('; resolved annotation').includes('comment.line.annotation.disassembly'));
+
+    const labelTokens = grammar.tokenizeLine('L_0030:').tokens;
+    assert.ok(labelTokens[0].scopes.includes('entity.name.label.disassembly'));
+});
+
+test('interleaved EVDB source context is highlighted as a disassembly comment', async () => {
+    const grammar = await createGrammar(disassemblyGrammarDefinition);
+    const source = '   ; line 7: val result = 5;';
+    const tokens = grammar.tokenizeLine(source).tokens;
+    const sourceIndex = source.indexOf('; line');
+
+    assert.ok(tokens.find(token => token.startIndex <= sourceIndex && token.endIndex > sourceIndex)
+        ?.scopes.includes('comment.line.source.disassembly'));
+});
+
+test('named subchunk headers receive distinct disassembly scopes', async () => {
+    const grammar = await createGrammar(disassemblyGrammarDefinition);
+    const source = "Subchunk 'worker':";
+    const tokens = grammar.tokenizeLine(source).tokens;
+    const scopesAt = text => {
+        const index = source.indexOf(text);
+        return tokens.find(token => token.startIndex <= index && token.endIndex > index)?.scopes ?? [];
+    };
+
+    assert.ok(scopesAt('Subchunk').includes('keyword.control.section.disassembly'));
+    assert.ok(scopesAt("'worker'").includes('entity.name.function.disassembly'));
+    assert.ok(scopesAt(':').includes('punctuation.separator.disassembly'));
 });

@@ -2,7 +2,7 @@
   "name": "evil-lang",
   "displayName": "EVIL",
   "description": "EVIL Language Support for Visual Studio Code",
-  "version": "3.11.0",
+  "version": "3.12.0",
   "publisher": "vddCore",
   "repository": {
     "type": "git",
@@ -14,7 +14,10 @@
   },
   "activationEvents": [
     "onLanguage:evil",
-    "onDebugResolve:evil"
+    "onDebugResolve:evil",
+    "onCommand:evil.openDisassembly",
+    "onCommand:evil.disassemblyStepOver",
+    "onCommand:evil.disassemblyStepIn"
   ],
   "icon": "images/evil_logo.png",
   "galleryBanner": {
@@ -27,6 +30,27 @@
     "Programming Languages"
   ],
   "contributes": {
+    "configurationDefaults": {
+      "[evdasm]": {
+        "editor.renderLineHighlight": "none"
+      }
+    },
+    "commands": [
+      {
+        "command": "evil.openDisassembly",
+        "title": "EVIL: Open Disassembly"
+      },
+      {
+        "command": "evil.disassemblyStepOver",
+        "title": "EVIL: Step Over Instruction",
+        "icon": "$(debug-step-over)"
+      },
+      {
+        "command": "evil.disassemblyStepIn",
+        "title": "EVIL: Step In Instruction",
+        "icon": "$(debug-step-into)"
+      }
+    ],
     "configuration": {
       "title": "EVIL",
       "properties": {
@@ -88,6 +112,16 @@
           ".vil"
         ],
         "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "evdasm",
+        "aliases": [
+          "EVIL Disassembly",
+          "evdasm"
+        ],
+        "extensions": [
+          ".evdasm"
+        ]
       }
     ],
     "grammars": [
@@ -100,6 +134,11 @@
         }
       },
       {
+        "language": "evdasm",
+        "scopeName": "source.evdasm",
+        "path": "./syntaxes/disassembly.tmLanguage.json"
+      },
+      {
         "scopeName": "markdown.evil.codeblock",
         "path": "./syntaxes/codeblock.json",
         "injectTo": [
@@ -107,6 +146,36 @@
         ],
         "embeddedLanguages": {
           "meta.embedded.block.evil": "evil"
+        }
+      }
+    ],
+    "menus": {
+      "debug/callstack/context": [
+        {
+          "command": "evil.openDisassembly",
+          "when": "debugType == 'evil' && debugState == 'stopped'",
+          "group": "navigation"
+        }
+      ],
+      "debug/toolBar": [
+        {
+          "command": "evil.disassemblyStepOver",
+          "when": "debugType == 'evil' && debugState == 'stopped'",
+          "group": "evil-instruction-stepping@1"
+        },
+        {
+          "command": "evil.disassemblyStepIn",
+          "when": "debugType == 'evil' && debugState == 'stopped'",
+          "group": "evil-instruction-stepping@2"
+        }
+      ]
+    },
+    "resourceLabelFormatters": [
+      {
+        "scheme": "evil-disassembly",
+        "formatting": {
+          "label": "EVIL Disassembly",
+          "separator": "/"
         }
       }
     ],
